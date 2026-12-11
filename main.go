@@ -3,13 +3,17 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	login "first/catchmail"
+	"first/verification"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -19,6 +23,32 @@ const (
 	baseURL      = "https://www.sohobcom.ye"
 	csrfEndpoint = baseURL + "/api/auth/csrf"
 )
+
+var proxyList = []string{
+	// المجموعة الأولى
+	"http://xkoannpi:gcf64p2adf3p@45.38.107.97:6014",
+	"http://xkoannpi:gcf64p2adf3p@198.23.243.226:6361",
+	"http://xkoannpi:gcf64p2adf3p@38.154.185.97:6370",
+	"http://xkoannpi:gcf64p2adf3p@198.46.161.42:5092",
+	"http://xkoannpi:gcf64p2adf3p@64.137.10.153:5803",
+	"http://xkoannpi:gcf64p2adf3p@104.164.49.38:7693",
+	"http://xkoannpi:gcf64p2adf3p@23.26.71.145:5628",
+	"http://xkoannpi:gcf64p2adf3p@104.239.107.47:5699",
+	"http://xkoannpi:gcf64p2adf3p@23.27.208.120:5830",
+	"http://xkoannpi:gcf64p2adf3p@23.229.19.94:8689",
+
+	// المجموعة الثانية
+	"http://mvyxunpt:foykjbmztvda@45.38.107.97:6014",
+	"http://mvyxunpt:foykjbmztvda@198.23.243.226:6361",
+	"http://mvyxunpt:foykjbmztvda@38.154.185.97:6370",
+	"http://mvyxunpt:foykjbmztvda@198.46.161.42:5092",
+	"http://mvyxunpt:foykjbmztvda@64.137.10.153:5803",
+	"http://mvyxunpt:foykjbmztvda@104.164.49.38:7693",
+	"http://mvyxunpt:foykjbmztvda@23.26.71.145:5628",
+	"http://mvyxunpt:foykjbmztvda@104.239.107.47:5699",
+	"http://mvyxunpt:foykjbmztvda@23.27.208.120:5830",
+	"http://mvyxunpt:foykjbmztvda@23.229.19.94:8689",
+}
 
 type CSRFResponse struct {
 	CSRFToken string `json:"csrfToken"`
@@ -60,10 +90,9 @@ func fetchCSRFToken(client *http.Client) (string, error) {
 
 func run() {
 	file, _ := os.OpenFile("log.txt", os.O_CREATE|os.O_RDWR|os.O_APPEND, 0777)
-	accounts, _ := os.OpenFile("a.txt", os.O_RDONLY, 0777)
 	multiIO := io.MultiWriter(os.Stdout, file)
-
 	log := slog.New(slog.NewTextHandler(multiIO, nil))
+	accounts, _ := os.OpenFile("a.txt", os.O_RDONLY, 0777)
 
 	client := &http.Client{
 		Timeout: 20 * time.Second,
@@ -138,7 +167,7 @@ func payloadTackit(clintId string) login.TicketRequest {
 }
 
 func startA(ctx *gin.Context) {
-	go run()
+	go sendVerification()
 	ctx.JSON(200, gin.H{
 		"mesaage": "s",
 	})
@@ -155,11 +184,177 @@ func getLogs(ctx *gin.Context) {
 
 	ctx.Data(200, "text/plain; charset=utf-8", data)
 }
+func sendVerification() {
+	client := &http.Client{
+		Timeout: 20 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+
+	logfile, _ := os.OpenFile("log.txt", os.O_CREATE|os.O_RDWR|os.O_APPEND, 0777)
+	multiIO := io.MultiWriter(os.Stdout, logfile)
+	log := slog.New(slog.NewTextHandler(multiIO, nil))
+
+	file, _ := os.Open("a.txt")
+
+	// قناة المهام
+	jobs := make(chan string)
+
+	// قناة النتائج
+
+	var wg sync.WaitGroup
+
+	// Fan-Out: تشغيل 20 Worker
+	for i := 1; i <= len(proxyList); i++ {
+		wg.Add(1)
+
+		go worker(client, proxyList[i-1], log, jobs, &wg)
+	}
+
+	// قراءة الملف وتوزيع المهام
+	go func() {
+		defer close(jobs)
+
+		scanner := bufio.NewScanner(file)
+
+		for scanner.Scan() {
+			email := scanner.Text()
+
+			if email == "" {
+				continue
+			}
+
+			jobs <- email
+		}
+
+		if err := scanner.Err(); err != nil {
+			fmt.Println("File reading error:", err)
+		}
+	}()
+
+	// إغلاق النتائج بعد انتهاء جميع Workers
+	go func() {
+		wg.Wait()
+	}()
+}
+
+func worker(
+	client *http.Client,
+	proxy string,
+	log *slog.Logger,
+	jobs <-chan string,
+	wg *sync.WaitGroup,
+) {
+	defer wg.Done()
+
+	for email := range jobs {
+
+		csrf, err := fetchCSRFToken(client)
+		proxyClint, _ := newClientWithProxy(proxy, 20*time.Second)
+		if err != nil {
+			log.Error("request failed",
+				"request", email,
+				"status", 400,
+				"reason", err)
+			continue
+		}
+		result, err := login.Login(context.Background(), client, email, "2ZVupiH)xxcC+n3", csrf)
+		if err != nil {
+			log.Error("request failed",
+				"request", email,
+				"status", 401,
+				"reason", err)
+			continue
+		}
+		err = verification.VerificationLifeCycle(context.Background(), proxyClint, email, result.ResponseCookies["auth-session"].Value, csrf, log)
+		if err != nil {
+			log.Error("request failed",
+				"request", email,
+				"status", 401,
+				"reason", err)
+			continue
+		}
+	}
+}
+func uploadHandler(c *gin.Context) {
+	// "file" هو اسم الحقل في الـ multipart form
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"error":   "file field is required",
+		})
+		return
+	}
+
+	src, err := fileHeader.Open()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"error":   "cannot open uploaded file",
+		})
+		return
+	}
+	defer src.Close()
+
+	// إنشاء/كتابة الملف باسم a.txt
+	dst, err := os.Create("a.txt")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"error":   fmt.Sprintf("cannot create file: %v", err),
+		})
+		return
+	}
+	defer dst.Close()
+
+	written, err := io.Copy(dst, src)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"error":   fmt.Sprintf("cannot write file: %v", err),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success":     true,
+		"filename":    "a.txt",
+		"bytes":       written,
+		"original":    fileHeader.Filename,
+		"contentType": fileHeader.Header.Get("Content-Type"),
+	})
+}
 
 func main() {
 	app := gin.Default()
-	app.GET("/", startA)
+	app.GET("/startATT", startA)
 	app.GET("/log", getLogs)
+	app.POST("/upload", uploadHandler)
 	app.Run(":8080")
 
+}
+
+func newClientWithProxy(proxyURL string, timeout time.Duration) (*http.Client, error) {
+	u, err := url.Parse(proxyURL)
+	if err != nil {
+		return nil, fmt.Errorf("parse proxy url: %w", err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, fmt.Errorf("unsupported proxy scheme: %s", u.Scheme)
+	}
+
+	transport := &http.Transport{
+		Proxy:               http.ProxyURL(u),
+		MaxIdleConns:        100,
+		MaxIdleConnsPerHost: 10,
+		IdleConnTimeout:     90 * time.Second,
+		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
+	}
+
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
+	return &http.Client{Timeout: timeout, Transport: transport}, nil
 }
