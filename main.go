@@ -41,13 +41,13 @@ var proxyList = []string{
 	"http://mvyxunpt:foykjbmztvda@45.38.107.97:6014",
 	"http://mvyxunpt:foykjbmztvda@198.23.243.226:6361",
 	"http://mvyxunpt:foykjbmztvda@38.154.185.97:6370",
-// 	"http://mvyxunpt:foykjbmztvda@198.46.161.42:5092",
-// 	"http://mvyxunpt:foykjbmztvda@64.137.10.153:5803",
-// 	"http://mvyxunpt:foykjbmztvda@104.164.49.38:7693",
-// 	"http://mvyxunpt:foykjbmztvda@23.26.71.145:5628",
-// 	"http://mvyxunpt:foykjbmztvda@104.239.107.47:5699",
-// 	"http://mvyxunpt:foykjbmztvda@23.27.208.120:5830",
-// 	"http://mvyxunpt:foykjbmztvda@23.229.19.94:8689",
+	// "http://mvyxunpt:foykjbmztvda@198.46.161.42:5092",
+	// "http://mvyxunpt:foykjbmztvda@64.137.10.153:5803",
+	// "http://mvyxunpt:foykjbmztvda@104.164.49.38:7693",
+	// "http://mvyxunpt:foykjbmztvda@23.26.71.145:5628",
+	// "http://mvyxunpt:foykjbmztvda@104.239.107.47:5699",
+	// "http://mvyxunpt:foykjbmztvda@23.27.208.120:5830",
+	// "http://mvyxunpt:foykjbmztvda@23.229.19.94:8689",
 }
 
 type CSRFResponse struct {
