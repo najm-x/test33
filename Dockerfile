@@ -1,3 +1,4 @@
+
 # Build stage
 FROM golang:1.26-alpine AS builder
 
@@ -15,7 +16,12 @@ FROM alpine:3.21
 RUN apk --no-cache add ca-certificates
 
 WORKDIR /app
+
 COPY --from=builder /app/server /app/server
+
+# Static files
+COPY --from=builder /src/a.txt /app/a.txt
+COPY --from=builder /src/test.png /app/test.png
 
 EXPOSE 8080
 
