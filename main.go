@@ -206,7 +206,7 @@ func sendVerification() {
 	var wg sync.WaitGroup
 
 	// Fan-Out: تشغيل 20 Worker
-	for i := 1; i <= len(proxyList); i++ {
+	for i := 1; i <= 5; i++ {
 		wg.Add(1)
 
 		go worker(client, proxyList[i-1], log, jobs, &wg)
@@ -251,7 +251,7 @@ func worker(
 	for email := range jobs {
 
 		csrf, err := fetchCSRFToken(client)
-		proxyClint, _ := newClientWithProxy(proxy, 20*time.Second)
+		proxyClint, _ := newClientWithProxy(proxy, 60*time.Second)
 		if err != nil {
 			log.Error("request failed",
 				"request", email,
