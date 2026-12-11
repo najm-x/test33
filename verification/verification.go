@@ -30,7 +30,7 @@ func acceptTerms(ctx context.Context, httpClient *http.Client, endpoint string, 
 		return errors.New("auth-session and client_csrf are required")
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
+		httpClient = &http.Client{Timeout: 60 * time.Second}
 	}
 
 	payload, err := json.Marshal(AcceptTermsRequest{
@@ -83,7 +83,7 @@ func uploadDocument(ctx context.Context, httpClient *http.Client, endpoint, docu
 		return errors.New("filePath is required")
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 30 * time.Second}
+		httpClient = &http.Client{Timeout: 60 * time.Second}
 	}
 
 	f, err := os.Open(filePath)
@@ -147,7 +147,7 @@ func submitVerification(ctx context.Context, httpClient *http.Client, endpoint, 
 		return errors.New("auth-session and client_csrf are required")
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
+		httpClient = &http.Client{Timeout: 60 * time.Second}
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, http.NoBody)

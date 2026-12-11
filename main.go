@@ -95,7 +95,7 @@ func run() {
 	accounts, _ := os.OpenFile("a.txt", os.O_RDONLY, 0777)
 
 	client := &http.Client{
-		Timeout: 20 * time.Second,
+		Timeout: 60 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -186,7 +186,7 @@ func getLogs(ctx *gin.Context) {
 }
 func sendVerification() {
 	client := &http.Client{
-		Timeout: 20 * time.Second,
+		Timeout: 60 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -354,7 +354,7 @@ func newClientWithProxy(proxyURL string, timeout time.Duration) (*http.Client, e
 	}
 
 	if timeout == 0 {
-		timeout = 30 * time.Second
+		timeout = 60 * time.Second
 	}
 	return &http.Client{Timeout: timeout, Transport: transport}, nil
 }

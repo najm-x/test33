@@ -37,7 +37,7 @@ func createTicket(ctx context.Context, httpClient *http.Client, endpoint string,
 		return errors.New("clientId, subject, message and departmentId are required")
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
+		httpClient = &http.Client{Timeout: 60 * time.Second}
 	}
 
 	payload, err := json.Marshal(t)

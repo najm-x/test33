@@ -62,7 +62,7 @@ func login(ctx context.Context, httpClient *http.Client, endpoint, email, passwo
 		return nil, errors.New("client_csrf is empty")
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
+		httpClient = &http.Client{Timeout: 60 * time.Second}
 	}
 
 	payload, err := json.Marshal(map[string]string{"email": email, "password": password})
