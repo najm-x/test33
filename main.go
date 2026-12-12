@@ -366,7 +366,7 @@ func sendTicket() {
 	for i := 1; i <= len(proxyList); i++ {
 		wg.Add(1)
 
-		go worker(client, proxyList[i-1], log, jobs, &wg)
+		go sendTicketWorker(client, proxyList[i-1], log, jobs, &wg)
 	}
 
 	// قراءة الملف وتوزيع المهام
